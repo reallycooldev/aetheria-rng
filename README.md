@@ -2,7 +2,7 @@
 
 An offline-capable, zero-server **3D WebGL Aura Rolling & Sky-Island Exploration Game** inspired by *Sol's RNG*, built for desktop, tablet, and mobile browsers.
 
-🔗 **Live Game:** [aetheria-rng.ilikecats.workers.dev](https://workers.dev)
+🔗 **Live Game:** [aetheria-rng.ilikecats.workers.dev](https://aetheria-rng.ilikecats.workers.dev)
 
 ---
 
