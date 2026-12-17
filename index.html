@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Aetheria RNG</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="flash"></div>
+<div id="cutscene"><canvas id="cutCanvas"></canvas><button id="skipCutBtn">SKIP ⏭</button><div id="cutQuote"></div><div id="cutReveal"><div class="cut-ring" id="cutRing"></div><div id="cutTier" style="font-weight:900;letter-spacing:3px;margin-bottom:8px"></div><div id="cutName" style="font-size:clamp(2rem,7vw,3.5rem);font-weight:900;text-shadow:0 0 32px currentColor"></div><div id="cutOdds" style="color:#cbd5e1;margin-top:6px;font-weight:700"></div><button id="claimCutBtn">CLAIM AURA</button></div></div>
+
+<button id="hideUiBtn" onclick="document.body.classList.toggle('ui-hidden')">👁️</button>
+<div class="hud-top">
+  <div class="pill">✦ <b>AETHERIA</b></div>
+  <div class="pill" id="weatherPill">☀️ <b>Clear (2:30)</b></div>
+  <div class="pill" id="elemPill" style="display:none;border-color:#10b981">🧪 <b>2.5x (5:00)</b></div>
+  <div class="pill">Rolls: <b id="statRolls">0</b></div>
+  <div class="pill">Luck: <b id="statLuck">1.00x</b></div>
+  <div class="pill">Ess: <b id="statEssence">0</b></div>
+  <button onclick="openModal('index')">INDEX (<span id="indexPct">0%</span>)</button>
+  <button onclick="openModal('settings')">⚙️</button>
+</div>
+
+<div class="aura-banner">
+  <div class="tier-tag" id="tierBadge" style="color:#94a3b8">EXPLORE &amp; ROLL</div>
+  <div class="aura-title" id="auraName">AETHERIA REALM</div>
+  <div class="aura-sub" id="auraOdds">Explore the 5 Sky Islands • Discover Secret Spots</div>
+  <div id="lastRoll" style="font-size:.72rem;margin-top:3px;font-weight:700;color:#94a3b8"></div>
+</div>
+
+<button id="promptBtn">INTERACT</button>
+<button id="jumpBtn">JUMP</button>
+<div id="joyZone"><div id="joyKnob"></div></div>
+
+<div class="hud-bottom">
+  <button id="rollBtn">ROLL AURA</button>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><button id="autoBtn">AUTO: OFF</button><button id="heavBtn">🌟 HEAVENLY (0)</button><button id="cosmBtn">🌌 COSMIC (0)</button></div>
+</div>
+
+<div id="modal"><div class="modal-box"><div class="modal-head"><span id="modalTitle">MENU</span><button onclick="closeModal()" style="padding:4px 10px">✕</button></div><div class="modal-body" id="modalBody"></div></div></div>
+
+<script src="./data.js"></script>
+<script src="./main.js"></script>
+<script src="./world.js"></script>
+</body>
+</html>
