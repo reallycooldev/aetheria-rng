@@ -45,4 +45,14 @@ const getAuraPerk=a=>{
   if(a.odds>=5000)return{spd:1.18,jmp:1.1,mag:4.0,ess:1.1,txt:"+18% Speed & Crystal Magnet"};
   if(a.odds>=100)return{spd:1.1,jmp:1.05,mag:3.0,ess:1,txt:"+10% Speed & Small Magnet"};
   return{spd:1,jmp:1,mag:2.2,ess:1,txt:"Basic Aura"};
+const FUSIONS = [
+  {id:"f_void",out:"Voidwalker",ess:5000,req:{"Abyssal Tide":2,Starfall:1}},
+  {id:"f_hor",out:"Event Horizon",ess:12000,req:{Voidwalker:2,"Nebula Oracle":1}},
+  {id:"f_cel",out:"Celestial",ess:30000,req:{Chronos:2,Seraphim:1}},
+  {id:"f_ecl",out:"ECLIPSE // 0",ess:80000,req:{Celestial:2,Hyperion:1}},
+  {id:"f_ast",out:"ASTRAL SOVEREIGN",ess:120000,req:{Hyperion:2,"Abyssal Sovereign":1}},
+  {id:"f_sol",out:"SOL INVICTUS",ess:150000,req:{"ECLIPSE // 0":2,"ASTRAL SOVEREIGN":1}},
+  {id:"f_omg",out:"OMEGA SINGULARITY",ess:350000,req:{"SOL INVICTUS":2,"CELESTIAL OVERLORD":1}},
+  {id:"f_arc",out:"THE ARCHITECT",ess:1000000,req:{"INFINITUM // PRIME":2,GENESIS:1}}
+];
 };

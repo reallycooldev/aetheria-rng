@@ -1,5 +1,5 @@
-let state={rolls:0,essence:0,luckLvl:0,speedLvl:0,essLvl:0,potionSec:0,heavenlyPotions:0,heavenlyActive:false,cosmicPotions:0,cosmicActive:false,bestOdds:0,bestName:"None",bestBaseOdds:0,bestBaseName:"None",equipped:null,equippedMut:"",inventory:{},unlocked:[],mutInventory:{},craftedGears:[],equippedLeft:null,equippedRight:null,cutMode:"ALL",questIdx:0,questProg:0,questsDone:0,luckCap:99999,stopOnNew:false,idxSort:"rarity",idxMutTab:"NORMAL"};
-try{const s=JSON.parse(localStorage.getItem("aetheria_rng_save_v1"));if(s)state={...state,...s};if(!Number.isFinite(state.essence))state.essence=0;if(s&&s.potionRolls>0){state.potionSec=(state.potionSec||0)+s.potionRolls*10;delete state.potionRolls}if(!Number.isFinite(state.potionSec))state.potionSec=0;if(!Array.isArray(state.craftedGears))state.craftedGears=[];if(!Array.isArray(state.unlocked))state.unlocked=[];if(!state.mutInventory||typeof state.mutInventory!=="object")state.mutInventory={};if(!state.cutMode)state.cutMode="ALL";if(!state.idxSort)state.idxSort="rarity";if(!state.idxMutTab)state.idxMutTab="NORMAL"}catch(e){}
+let state={rolls:0,essence:0,luckLvl:0,speedLvl:0,essLvl:0,potionSec:0,heavenlyPotions:0,heavenlyActive:false,cosmicPotions:0,cosmicActive:false,bestOdds:0,bestName:"None",bestBaseOdds:0,bestBaseName:"None",equipped:null,equippedMut:"",inventory:{},unlocked:[],mutInventory:{},craftedGears:[],equippedLeft:null,equippedRight:null,cutMode:"ALL",questIdx:0,questProg:0,questsDone:0,luckCap:99999,stopOnNew:false,idxSort:"rarity",stopOnNew:false,autoEquipBest:true,idxSort:"rarity",idxMutTab:"NORMAL"};
+try{const s=JSON.parse(localStorage.getItem("aetheria_rng_save_v1"));if(s)state={...state,...s};if(!Number.isFinite(state.essence))state.essence=0;if(s&&s.potionRolls>0){state.potionSec=(state.potionSec||0)+s.potionRolls*10;delete state.potionRolls}if(!Number.isFinite(state.potionSec))state.potionSec=0;if(!Array.isArray(state.craftedGears))state.craftedGears=[];if(!Array.isArray(state.unlocked))state.unlocked=[];if(!state.mutInventory||typeof state.mutInventory!=="object")state.mutInventory={};if(!state.cutMode)state.cutMode="ALL";if(state.autoEquipBest===undefined)state.autoEquipBest=true;if(!state.idxSort)state.idxSort="rarity";if(!state.idxMutTab)state.idxMutTab="NORMAL"}catch(e){}
 Object.entries(state.inventory).forEach(([k,v])=>{if(v>0&&!state.unlocked.includes(k))state.unlocked.push(k)});
 if(!state.bestBaseOdds&&state.unlocked.length){const topB=AURAS.filter(a=>state.unlocked.includes(a.name)).sort((a,b)=>b.odds-a.odds)[0];if(topB){state.bestBaseOdds=topB.odds;state.bestBaseName=topB.name}}
 let saveTmr=null;const saveGame=(imm=false)=>{if(imm){clearTimeout(saveTmr);localStorage.setItem("aetheria_rng_save_v1",JSON.stringify(state));return}if(!saveTmr)saveTmr=setTimeout(()=>{saveTmr=null;localStorage.setItem("aetheria_rng_save_v1",JSON.stringify(state))},1200)};
@@ -277,7 +277,7 @@ function rollAura(){
   if(chosen.odds>=(state.bestBaseOdds||0)){state.bestBaseOdds=chosen.odds;state.bestBaseName=chosen.name}
   if(effOdds>=state.bestOdds){state.bestOdds=effOdds;state.bestName=chosen.name+(mut?" ["+mut+"]":"")}
   const curBase=activeAura?activeAura.odds:0,curEff=curBase*(MUT_MULTS[activeMut]||1);
-  if(!activeAura||chosen.odds>curBase||(chosen.odds===curBase&&effOdds>=curEff)){state.equipped=chosen.name;state.equippedMut=mut;activeAura=chosen;activeMut=mut;rebuild3DAura(chosen,mut)}
+  if(!activeAura||(state.autoEquipBest!==false&&(chosen.odds>curBase||(chosen.odds===curBase&&effOdds>=curEff)))){state.equipped=chosen.name;state.equippedMut=mut;activeAura=chosen;activeMut=mut;rebuild3DAura(chosen,mut)}
   if(isNew&&state.stopOnNew&&autoOn){autoOn=false;if(autoTimer){clearTimeout(autoTimer);autoTimer=null}const ab=document.getElementById("autoBtn");ab.textContent="AUTO: OFF";ab.classList.remove("active")}
   const cm=state.cutMode||"ALL";
   const shouldCut=cm==="NEW"?isNew:effOdds>=(CUT_THRESH[cm]??5000);
@@ -297,6 +297,25 @@ function craftOrEquip(id){
   for(const[a,req]of Object.entries(g.recipe))if((state.inventory[a]||0)<req)return;
   for(const[a,req]of Object.entries(g.recipe))state.inventory[a]-=req;
   state.craftedGears.push(id);equipGearObj(g);playAudio("roll",10000);saveGame(true);updateHUD();renderModal();
+}
+const FUSIONS=[{id:"f_void",out:"Voidwalker",ess:5000,req:{"Abyssal Tide":2,Starfall:1}},{id:"f_hor",out:"Event Horizon",ess:12000,req:{Voidwalker:2,"Nebula Oracle":1}},{id:"f_cel",out:"Celestial",ess:30000,req:{Chronos:2,Seraphim:1}},{id:"f_ecl",out:"ECLIPSE // 0",ess:80000,req:{Celestial:2,Hyperion:1}},{id:"f_ast",out:"ASTRAL SOVEREIGN",ess:120000,req:{Hyperion:2,"Abyssal Sovereign":1}},{id:"f_sol",out:"SOL INVICTUS",ess:150000,req:{"ECLIPSE // 0":2,"ASTRAL SOVEREIGN":1}},{id:"f_omg",out:"OMEGA SINGULARITY",ess:350000,req:{"SOL INVICTUS":2,"CELESTIAL OVERLORD":1}},{id:"f_arc",out:"THE ARCHITECT",ess:1000000,req:{"INFINITUM // PRIME":2,GENESIS:1}}];
+let forgeSub="gears";
+function fuseAura(id){
+  const f=FUSIONS.find(x=>x.id===id);if(!f||state.essence<f.ess)return;
+  for(const[a,r]of Object.entries(f.req))if((state.inventory[a]||0)<r)return;
+  state.essence-=f.ess;
+  for(const[a,r]of Object.entries(f.req))state.inventory[a]-=r;
+  state.inventory[f.out]=(state.inventory[f.out]||0)+1;
+  const outObj=AURAS.find(a=>a.name===f.out),isNew=!state.unlocked.includes(f.out);
+  if(isNew)state.unlocked.push(f.out);
+  if(outObj){
+    if(outObj.odds>=(state.bestBaseOdds||0)){state.bestBaseOdds=outObj.odds;state.bestBaseName=outObj.name}
+    if(outObj.odds>=state.bestOdds){state.bestOdds=outObj.odds;state.bestName=outObj.name}
+    const cm=state.cutMode||"ALL";
+    if(cm==="NEW"?isNew:outObj.odds>=(CUT_THRESH[cm]??5000))triggerCutscene(outObj,"");
+    else playAudio("roll",outObj.odds);
+  }
+  saveGame(true);updateHUD();renderModal();
 }
 function updateHUD(){
   document.getElementById("statRolls").textContent=fmt(state.rolls);document.getElementById("statLuck").textContent=getLuck().toFixed(2)+"x";
@@ -367,6 +386,7 @@ function renderModal(fromRoll=false){
     body.innerHTML=`
       <div class="card"><div class="card-info"><h4>Custom Luck Limiter: <b id="capLbl">${curCap.toFixed(2)}x</b> / ${mx.toFixed(2)}x</h4><p>Slide down to 1.00x to farm Common/Uncommon Forge mats</p><input type="range" id="lSlider" min="1" max="${mx.toFixed(2)}" step="0.25" value="${curCap}" style="margin-top:6px" /></div></div>
       <div class="card"><div class="card-info" style="width:100%"><h4>Cutscene Filter</h4><p>Choose which tiers or discoveries trigger full cutscenes</p><select id="sCutSel" style="margin-top:6px">${cutOptsHtml}</select></div></div>
+      <div class="card"><div class="card-info"><h4>Auto-Equip Best Aura</h4><p>Automatically equip newly rolled auras that are rarer than your current one</p></div><button id="sAutoEq">${state.autoEquipBest!==false?"ON":"OFF"}</button></div>
       <div class="card"><div class="card-info"><h4>Stop Auto-Roll on New Aura</h4><p>Pause auto-rolling when discovering a new aura</p></div><button id="sNew">${state.stopOnNew?"ON":"OFF"}</button></div>
       <div class="card"><div class="card-info"><h4>Sound Effects</h4><p>Toggle roll & cutscene audio</p></div><button id="sSfx">${sfxOn?"ON":"OFF"}</button></div>
       <div class="card"><div class="card-info"><h4>Ambient Music</h4><p>Dynamic synth pads that adapt to Day/Night & Weather</p></div><button id="sBgm">${bgmOn?"ON":"OFF"}</button></div>
@@ -376,30 +396,58 @@ function renderModal(fromRoll=false){
     document.getElementById("lSlider").oninput=function(){const v=parseFloat(this.value);state.luckCap=v>=mx-0.1?99999:v;document.getElementById("capLbl").textContent=getLuck().toFixed(2)+"x";saveGame();updateHUD()};
     document.getElementById("sCutSel").onchange=function(){state.cutMode=this.value;saveGame()};
     document.getElementById("sNew").onclick=()=>{state.stopOnNew=!state.stopOnNew;saveGame();renderModal()};
+    document.getElementById("sAutoEq").onclick=()=>{state.autoEquipBest=state.autoEquipBest===false;saveGame();renderModal()};
     document.getElementById("sSfx").onclick=()=>{sfxOn=!sfxOn;renderModal()};
     document.getElementById("sBgm").onclick=()=>{bgmOn=!bgmOn;if(bgmOn)startBGM();renderModal()};
     document.getElementById("flxB").onclick=()=>{const unl=AURAS.filter(a=>(state.inventory[a.name]||0)>0||state.unlocked.includes(a.name)).length;const txt=`✦ AETHERIA RNG ✦\nRolls: ${fmt(state.rolls)} | Luck: ${getLuck().toFixed(2)}x\nRarest Base: ${state.bestBaseName||state.bestName} (1 in ${fmt(state.bestBaseOdds||state.bestOdds)})\nRarest Eff: ${state.bestName} (1 in ${fmt(state.bestOdds)})\nIndex: ${unl}/${AURAS.length} (${((unl/AURAS.length)*100).toFixed(1)}%) | Quests: ${state.questsDone}`;navigator.clipboard?.writeText(txt);document.getElementById("flxB").textContent="Copied Flex Card!"};
     document.getElementById("exB").onclick=()=>{const b=btoa(JSON.stringify(state)),c=`AE3.${b}.${hashSave(b)}`,t=document.getElementById("svT");t.value=c;t.select();navigator.clipboard?.writeText(c)};
     document.getElementById("imB").onclick=()=>{try{const raw=document.getElementById("svT").value.trim();let b=raw;if(raw.startsWith("AE3.")){const p=raw.split(".");if(p.length!==3||hashSave(p[1])!==p[2])return alert("Invalid or edited save code!");b=p[1]}else return alert("Outdated or unverified save code!");const ld=JSON.parse(atob(b));if(ld&&typeof ld.rolls==="number"){state={rolls:0,essence:0,luckLvl:0,speedLvl:0,essLvl:0,potionSec:0,heavenlyPotions:0,heavenlyActive:false,cosmicPotions:0,cosmicActive:false,bestOdds:0,bestName:"None",bestBaseOdds:0,bestBaseName:"None",equipped:null,equippedMut:"",inventory:{},unlocked:[],mutInventory:{},craftedGears:[],equippedLeft:null,equippedRight:null,cutMode:"ALL",questIdx:0,questProg:0,questsDone:0,luckCap:99999,stopOnNew:false,idxSort:"rarity",idxMutTab:"NORMAL",...ld};if(ld.potionRolls>0){state.potionSec=(state.potionSec||0)+ld.potionRolls*10;delete state.potionRolls}activeMut=state.equippedMut||"";Object.entries(state.inventory).forEach(([k,v])=>{if(v>0&&!state.unlocked.includes(k))state.unlocked.push(k)});if(!state.bestBaseOdds&&state.unlocked.length){const topB=AURAS.filter(a=>state.unlocked.includes(a.name)).sort((a,b)=>b.odds-a.odds)[0];if(topB){state.bestBaseOdds=topB.odds;state.bestBaseName=topB.name}}activeAura=AURAS.find(a=>a.name===state.equipped)||AURAS.at(0);rebuild3DAura(activeAura,state.equippedMut||"");update3DGear();saveGame(true);updateHUD();closeModal()}}catch(e){alert("Invalid code")}};
   }else if(modalTab==="gear"){
-    title.textContent=`⚒ IGNIS'S FORGE (${GEARS.length})`;
-    if(!fromRoll||!body.children.length){
-      body.innerHTML="";
+    title.textContent=forgeSub==="gears"?`⚒ IGNIS'S FORGE (${GEARS.length})`:`🔮 AURA FUSION (${FUSIONS.length})`;
+    if(!fromRoll||!body.querySelector("#forgeTabs")){
+      body.innerHTML=`<div class="tab-bar" id="forgeTabs"><button id="fTabG">⚒ GEARS</button><button id="fTabF">🔮 FUSION</button></div><div id="forgeList" style="display:flex;flex-direction:column;gap:8px"></div>`;
+      document.getElementById("fTabG").onclick=()=>{forgeSub="gears";renderModal()};
+      document.getElementById("fTabF").onclick=()=>{forgeSub="fusion";renderModal()};
+    }
+    document.getElementById("fTabG").classList.toggle("act",forgeSub==="gears");
+    document.getElementById("fTabF").classList.toggle("act",forgeSub==="fusion");
+    const fList=document.getElementById("forgeList");
+    if(forgeSub==="gears"){
+      if(!fromRoll||!fList.querySelector("[data-gid]")){
+        fList.innerHTML="";
+        GEARS.forEach(g=>{
+          const d=document.createElement("div");d.className="card"+(g.id==="omnipotence"?" omni":"");d.dataset.gid=g.id;
+          d.innerHTML=`<div class="card-info"><h4>${g.name} <span style="font-size:.68rem;color:#818cf8">[${g.slot.toUpperCase()}]</span></h4><p>${g.desc}</p><div class="req-list"></div></div><button></button>`;
+          d.querySelector("button").onclick=()=>craftOrEquip(g.id);fList.appendChild(d);
+        });
+      }
       GEARS.forEach(g=>{
-        const d=document.createElement("div");d.className="card"+(g.id==="omnipotence"?" omni":"");d.dataset.gid=g.id;
-        d.innerHTML=`<div class="card-info"><h4>${g.name} <span style="font-size:.68rem;color:#818cf8">[${g.slot.toUpperCase()}]</span></h4><p>${g.desc}</p><div class="req-list"></div></div><button></button>`;
-        d.querySelector("button").onclick=()=>craftOrEquip(g.id);body.appendChild(d);
+        const d=fList.querySelector(`[data-gid="${g.id}"]`);if(!d)return;
+        const cr=state.craftedGears.includes(g.id),eq=state.equippedLeft===g.id||state.equippedRight===g.id;let can=true;
+        const rl=d.querySelector(".req-list");
+        if(cr)rl.innerHTML="";
+        else if(g.id==="omnipotence"){const okCnt=Object.keys(g.recipe).filter(a=>(state.inventory[a]||0)>=1).length;can=okCnt===AURAS.length;rl.innerHTML=`<span class="req-pill ${can?'ok':'no'}">All Auras: ${okCnt}/${AURAS.length}</span>`}
+        else rl.innerHTML=Object.entries(g.recipe).map(([a,req])=>{const h=state.inventory[a]||0;if(h<req)can=false;return`<span class="req-pill ${h>=req?'ok':'no'}">${a}: ${h}/${req}</span>`}).join("");
+        const btn=d.querySelector("button");btn.className=eq?'btn-equipped':cr?'':'btn-craft';btn.disabled=!cr&&!can;btn.textContent=eq?"EQUIPPED":cr?"EQUIP":"CRAFT";
+      });
+    }else{
+      if(!fromRoll||!fList.querySelector("[data-fid]")){
+        fList.innerHTML="";
+        FUSIONS.forEach(f=>{
+          const outObj=AURAS.find(a=>a.name===f.out),d=document.createElement("div");d.className="card";d.dataset.fid=f.id;
+          d.innerHTML=`<div class="card-info"><h4 style="color:${outObj?outObj.color:'#fff'}">${outObj?outObj.emoji+' ':''}${f.out} <span style="font-size:.68rem;color:var(--mt)">(1 in ${fmt(outObj?outObj.odds:0)})</span></h4><div class="req-list"></div></div><button class="btn-craft"></button>`;
+          d.querySelector("button").onclick=()=>fuseAura(f.id);fList.appendChild(d);
+        });
+      }
+      FUSIONS.forEach(f=>{
+        const d=fList.querySelector(`[data-fid="${f.id}"]`);if(!d)return;
+        let can=state.essence>=f.ess;
+        const essPill=`<span class="req-pill ${state.essence>=f.ess?'ok':'no'}">${fmt(f.ess)} Ess</span>`;
+        const matPills=Object.entries(f.req).map(([a,req])=>{const h=state.inventory[a]||0;if(h<req)can=false;return`<span class="req-pill ${h>=req?'ok':'no'}">${a}: ${h}/${req}</span>`}).join("");
+        d.querySelector(".req-list").innerHTML=essPill+matPills;
+        const btn=d.querySelector("button");btn.disabled=!can;btn.textContent=`FUSE (${state.inventory[f.out]||0})`;
       });
     }
-    GEARS.forEach(g=>{
-      const d=body.querySelector(`[data-gid="${g.id}"]`);if(!d)return;
-      const cr=state.craftedGears.includes(g.id),eq=state.equippedLeft===g.id||state.equippedRight===g.id;let can=true;
-      const rl=d.querySelector(".req-list");
-      if(cr)rl.innerHTML="";
-      else if(g.id==="omnipotence"){const okCnt=Object.keys(g.recipe).filter(a=>(state.inventory[a]||0)>=1).length;can=okCnt===AURAS.length;rl.innerHTML=`<span class="req-pill ${can?'ok':'no'}">All Auras: ${okCnt}/${AURAS.length}</span>`}
-      else rl.innerHTML=Object.entries(g.recipe).map(([a,req])=>{const h=state.inventory[a]||0;if(h<req)can=false;return`<span class="req-pill ${h>=req?'ok':'no'}">${a}: ${h}/${req}</span>`}).join("");
-      const btn=d.querySelector("button");btn.className=eq?'btn-equipped':cr?'':'btn-craft';btn.disabled=!cr&&!can;btn.textContent=eq?"EQUIPPED":cr?"EQUIP":"CRAFT";
-    });
   }else if(modalTab==="shop"){
     title.textContent="🧪 LYRA'S CAULDRON";
     const lc=Math.round(25*Math.pow(1.45,state.luckLvl)),sc=Math.round(40*Math.pow(1.5,state.speedLvl)),ec=Math.round(60*Math.pow(1.55,state.essLvl||0)),pc=getPotCost();
