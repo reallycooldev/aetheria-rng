@@ -6,15 +6,25 @@ let saveTmr=null;const saveGame=(imm=false)=>{if(imm){clearTimeout(saveTmr);loca
 const getGear=id=>GEARS.find(g=>g.id===id)||null,fmt=n=>n>=1e6?(n/1e6).toFixed(2).replace(/\.00$/,"")+"M":n.toLocaleString();
 let activeAura=AURAS.find(a=>a.name===state.equipped)||AURAS.find(a=>a.name===state.bestBaseName)||null,activeMut=state.equippedMut||"",rebuild3DAura=()=>{},update3DGear=()=>{},apply3DWeather=()=>{};
 
-let curWeather=WEATHERS[0],weatherSec=150;
-setInterval(()=>{
-  weatherSec--;
-  if(weatherSec<=0){weatherSec=150;curWeather=WEATHERS[(WEATHERS.indexOf(curWeather)+1)%WEATHERS.length];apply3DWeather(curWeather)}
-  const m=Math.floor(weatherSec/60),s=String(weatherSec%60).padStart(2,"0");
+let curWeather=WEATHERS[0],weatherSec=150,lastTickNow=performance.now(),rollReadyAt=0;
+function tickTimers(){
+  const now=performance.now();
+  const elapsed=(now-lastTickNow)/1000;
+  lastTickNow=now;
+  if(elapsed<=0)return;
+  weatherSec-=elapsed;
+  while(weatherSec<=0){weatherSec+=150;curWeather=WEATHERS[(WEATHERS.indexOf(curWeather)+1)%WEATHERS.length];apply3DWeather(curWeather)}
+  const wDisp=Math.max(0,Math.ceil(weatherSec)),m=Math.floor(wDisp/60),s=String(wDisp%60).padStart(2,"0");
   document.getElementById("weatherPill").innerHTML=`${curWeather.emoji} <b>${curWeather.name} (${m}:${s})</b>`;
   const ep=document.getElementById("elemPill");
-  if(state.potionSec>0){state.potionSec--;const pm=Math.floor(state.potionSec/60),ps=String(state.potionSec%60).padStart(2,"0");ep.style.display="inline-block";ep.innerHTML=`🧪 <b>2.5x (${pm}:${ps})</b>`;if(state.potionSec===0)updateHUD()}else ep.style.display="none";
-},1000);
+  if(state.potionSec>0){
+    state.potionSec=Math.max(0,state.potionSec-elapsed);
+    const pDisp=Math.ceil(state.potionSec),pm=Math.floor(pDisp/60),ps=String(pDisp%60).padStart(2,"0");
+    ep.style.display="inline-block";ep.innerHTML=`🧪 <b>2.5x (${pm}:${ps})</b>`;
+    if(state.potionSec===0)updateHUD();
+  }else ep.style.display="none";
+}
+setInterval(tickTimers,250);
 
 const QUESTS=[
   {type:"roll",title:"Astral Warmup",desc:"Roll 30 Auras",goal:30,reward:"1x Heavenly Potion (15x)",give:()=>state.heavenlyPotions++},
@@ -413,9 +423,9 @@ function renderModal(fromRoll=false){
     document.getElementById("pL").textContent=`Lvl ${state.luckLvl}`;document.getElementById("bL").disabled=state.essence<lc;document.getElementById("bL").textContent=`${fmt(lc)} Ess`;
     document.getElementById("pS").textContent=`Lvl ${state.speedLvl}`;document.getElementById("bS").disabled=state.essence<sc;document.getElementById("bS").textContent=`${fmt(sc)} Ess`;
     document.getElementById("pE").textContent=`Lvl ${state.essLvl||0}`;document.getElementById("bE").disabled=state.essence<ec;document.getElementById("bE").textContent=`${fmt(ec)} Ess`;
-    document.getElementById("pP").textContent=state.potionSec>0?`${Math.ceil(state.potionSec/60)}m ${state.potionSec%60}s active (+5:00)`:'Adds 5:00 timer (Scales w/ Ess)';document.getElementById("bP").disabled=state.essence<pc;document.getElementById("bP").textContent=`${fmt(pc)} Ess`;
+    document.getElementById("pP").textContent=state.potionSec>0?`${Math.ceil(state.potionSec/60)}m ${Math.ceil(state.potionSec)%60}s active (+5:00)`:'Adds 5:00 timer (Scales w/ Ess)';document.getElementById("bP").disabled=state.essence<pc;document.getElementById("bP").textContent=`${fmt(pc)} Ess`;
     document.getElementById("pH").textContent=`Req: 25k Ess, 1x Starfall (${state.inventory["Starfall"]||0}), 2x Abyssal Tide (${state.inventory["Abyssal Tide"]||0})`;document.getElementById("bH").disabled=!canHeav;document.getElementById("bH").textContent=`BREW (${state.heavenlyPotions})`;
-    document.getElementById("pC").textContent=`Req: 150k Ess, 1x Voidwalker (${state.inventory["Voidwalker"]||0}), 1x Event Horizon (${state.inventory["Event Horizon"]||0})`;document.getElementById("bC").disabled=!canCosm;document.getElementById("bC").textContent=`BREW (${state.cosmicPotions||0})`;
+    document.getElementById("pC").textContent=`Req: 150k Ess, 1x Voidwalker (${state.inventory["Voidwalker"]||0}), 1x Event Horizon (${state.inventory["Event Horizon"]||0})`;document.getElementById("bC").disabled=!canCosm;document.getElementById("bC").textContent=`BREW (${state.cosmicPotions})`;
   }else if(modalTab==="quest"){
     title.textContent="📜 STELLA'S QUESTS";
     const q=QUESTS[state.questIdx%QUESTS.length],done=state.questProg>=q.goal;
@@ -428,9 +438,9 @@ function renderModal(fromRoll=false){
     document.getElementById("qTot").textContent=`Quests Completed: ${state.questsDone}`;
   }
 }
-function scheduleAuto(){if(autoOn&&!inCutscene){autoTimer=setTimeout(()=>{if(autoOn&&!inCutscene){triggerRoll();scheduleAuto()}},getCd()+20)}}
+function scheduleAuto(){if(autoOn&&!inCutscene){const wait=Math.max(15,(rollReadyAt-performance.now())+20);autoTimer=setTimeout(()=>{if(autoOn&&!inCutscene){triggerRoll();scheduleAuto()}},wait)}}
 document.getElementById("claimCutBtn").onclick=()=>{if(cutAnimId)cancelAnimationFrame(cutAnimId);document.getElementById("cutscene").classList.remove("active");inCutscene=false;if(autoOn&&!autoTimer)scheduleAuto()};
-function triggerRoll(){if(rolling||inCutscene)return;rolling=true;const b=document.getElementById("rollBtn");b.disabled=true;rollAura();setTimeout(()=>{rolling=false;b.disabled=false},getCd())}
+function triggerRoll(){const now=performance.now();if(rolling||inCutscene||now<rollReadyAt)return;rolling=true;const cd=getCd();rollReadyAt=now+cd;const b=document.getElementById("rollBtn");b.disabled=true;rollAura();setTimeout(()=>{rolling=false;b.disabled=false},cd)}
 document.getElementById("rollBtn").onclick=triggerRoll;
 document.getElementById("autoBtn").onclick=function(){autoOn=!autoOn;if(!autoOn){if(autoTimer){clearTimeout(autoTimer);autoTimer=null}this.textContent="AUTO: OFF";this.classList.remove("active")}else{this.textContent="AUTO: ON";this.classList.add("active");triggerRoll();scheduleAuto()}};
 document.getElementById("heavBtn").onclick=()=>{if(state.heavenlyPotions>0){state.heavenlyActive=!state.heavenlyActive;if(state.heavenlyActive)state.cosmicActive=false;saveGame(true);updateHUD()}};

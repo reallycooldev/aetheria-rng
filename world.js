@@ -216,7 +216,7 @@ import("./three.module.js").then(THREE=>{
   const aPtMat=new THREE.PointsMaterial({map:glowTex,color:0xffffff,size:0.7,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
   const aPts=new THREE.Points(aPtGeo,aPtMat);auraGroup.add(aPts);
 
-  let auraMeshes=new Array(),walkT=0,nearAction=null,floatT=0,velY=0,onGround=true,dayT=0.25;
+  let auraMeshes=new Array(),walkT=0,nearAction=null,floatT=0,velY=0,onGround=true,dayT=0.25,lastFrameTime=performance.now();
   const pBtn=document.getElementById("promptBtn");pBtn.onclick=()=>{if(nearAction)nearAction()};
 
   rebuild3DAura=(a,mut="")=>{
@@ -253,10 +253,17 @@ import("./three.module.js").then(THREE=>{
   const bodyParts=[torso,belt,cape,head,hood,legL,legR,armL,armR,auraGroup];
   const lr=(a,b,t)=>Math.round(a+(b-a)*t);
 
-  (function loop(){
-    requestAnimationFrame(loop);floatT+=0.05;dayT=(dayT+0.00035)%1;
-    if(shrineCd>0)shrineCd--;if(vaultCd>0)vaultCd--;if(frostCd>0)frostCd--;if(obsCd>0)obsCd--;if(citCd>0)citCd--;
-    if(chestCd>0){chestCd--;if(chestCd===0){chest.visible=true;const sp=spawnPts.at(Math.floor(Math.random()*spawnPts.length));chest.position.set(sp.at(0),sp.at(1)+0.6,sp.at(2))}}
+  (function loop(now){
+    requestAnimationFrame(loop);
+    const dt=Math.min(0.1,Math.max(0.001,(now-lastFrameTime)/1000)),dt60=dt*60;
+    lastFrameTime=now;
+    floatT+=3.0*dt;dayT=(dayT+0.021*dt)%1;
+    if(shrineCd>0)shrineCd=Math.max(0,shrineCd-dt);
+    if(vaultCd>0)vaultCd=Math.max(0,vaultCd-dt);
+    if(frostCd>0)frostCd=Math.max(0,frostCd-dt);
+    if(obsCd>0)obsCd=Math.max(0,obsCd-dt);
+    if(citCd>0)citCd=Math.max(0,citCd-dt);
+    if(chestCd>0){chestCd=Math.max(0,chestCd-dt);if(chestCd===0){chest.visible=true;const sp=spawnPts.at(Math.floor(Math.random()*spawnPts.length));chest.position.set(sp.at(0),sp.at(1)+0.6,sp.at(2))}}
 
     const sunAng=dayT*Math.PI*2,sinA=Math.sin(sunAng),dayAmt=Math.max(0,sinA),twi=Math.max(0,1-Math.abs(sinA)*3.5);
     sun.position.set(Math.cos(sunAng)*42,Math.max(8,sinA*48),24);sunOrb.position.set(Math.cos(sunAng)*165,sinA*165,65);
@@ -270,7 +277,7 @@ import("./three.module.js").then(THREE=>{
       paintSky(topC,midC,botC);scene.fog.color.set(midC);
     }
 
-    if(wMat.opacity>0){const arr=wGeo.attributes.position.array;for(let i=1;i<arr.length;i+=3){const nv=arr.at(i)-(curWeather.id==="rain"?0.55:0.14);arr.fill(nv<-4?36:nv,i,i+1)}wGeo.attributes.position.needsUpdate=true}
+    if(wMat.opacity>0){const arr=wGeo.attributes.position.array,dropSpd=(curWeather.id==="rain"?33:8.4)*dt;for(let i=1;i<arr.length;i+=3){const nv=arr.at(i)-dropSpd;arr.fill(nv<-4?36:nv,i,i+1)}wGeo.attributes.position.needsUpdate=true}
 
     const perk=getAuraPerk(activeAura),floats=activeAura&&activeAura.odds>=650;
     let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joyVec.x;
@@ -279,14 +286,14 @@ import("./three.module.js").then(THREE=>{
     if(len>0.05&&!inCutscene){
       ix/=Math.max(1,len);iz/=Math.max(1,len);
       const sin=Math.sin(camYaw),cos=Math.cos(camYaw),mx=ix*cos+iz*sin,mz=iz*cos-ix*sin;
-      player.position.x+=mx*0.2*perk.spd;player.position.z+=mz*0.2*perk.spd;
-      player.rotation.y=Math.atan2(mx,mz);walkT+=0.26*perk.spd;cape.rotation.x=0.45+Math.sin(walkT)*0.15;
+      player.position.x+=mx*12*perk.spd*dt;player.position.z+=mz*12*perk.spd*dt;
+      player.rotation.y=Math.atan2(mx,mz);walkT+=15.6*perk.spd*dt;cape.rotation.x=0.45+Math.sin(walkT)*0.15;
       legL.rotation.x=floats?0.25:Math.sin(walkT)*0.65;legR.rotation.x=floats?-0.15:-Math.sin(walkT)*0.65;
       armL.rotation.x=floats?-0.35:-Math.sin(walkT)*0.55;armR.rotation.x=floats?-0.35:Math.sin(walkT)*0.55;
     }else{cape.rotation.x=0.18;legL.rotation.x=floats?0.2:0;legR.rotation.x=floats?-0.1:0;armL.rotation.x=floats?-0.3:0;armR.rotation.x=floats?-0.3:0}
 
     if(jumpReq&&onGround){velY=0.35*perk.jmp;onGround=false}
-    velY-=0.018;player.position.y+=velY;onGround=false;
+    velY-=0.018*dt60;player.position.y+=velY*dt60;onGround=false;
     for(const pad of walkPads){
       if(Math.hypot(player.position.x-pad.x,player.position.z-pad.z)<pad.r&&player.position.y<=pad.y+0.35&&player.position.y>=pad.y-1.2&&velY<=0){
         player.position.y=pad.y;velY=0;onGround=true;break;
@@ -300,25 +307,25 @@ import("./three.module.js").then(THREE=>{
     camera.position.set(player.position.x+Math.sin(camYaw)*Math.cos(camPitch)*camDist,player.position.y+Math.sin(camPitch)*camDist+1.8,player.position.z+Math.cos(camYaw)*Math.cos(camPitch)*camDist);
     camera.lookAt(player.position.x,player.position.y+1.6+visOff,player.position.z);
 
-    fOrb.rotation.y+=0.03;cOrb.rotation.y-=0.03;sOrb.rotation.y+=0.04;vOrb.rotation.y+=0.05;iOrb.rotation.y+=0.03;tOrb.rotation.y-=0.03;citOrb.rotation.y+=0.05;portal.rotation.z+=0.04;chest.rotation.y+=0.03;
-    for(let i=0;i<pedOrbs.length;i++){pedOrbs.at(i).orb.rotation.y+=0.03;pedOrbs.at(i).orb.position.y=2.1+Math.sin(floatT+i)*0.15}
-    for(let i=0;i<crystals.length;i++){const c=crystals.at(i);c.rotation.y+=0.04;if(player.position.distanceTo(c.position)<perk.mag){state.essence+=8;advQuest("crys");updateHUD();saveGame();const sp=spawnPts.at(Math.floor(Math.random()*spawnPts.length));c.position.set(sp.at(0)+(Math.random()-.5)*6,sp.at(1)+0.8,sp.at(2)+(Math.random()-.5)*6)}}
-    if(chest.visible&&player.position.distanceTo(chest.position)<2.4){state.essence+=150;state.potionSec=(state.potionSec||0)+90;advQuest("chest");chest.visible=false;chestCd=2700;playAudio("roll",10000);updateHUD();saveGame()}
-    for(let i=0;i<auraMeshes.length;i++){const m=auraMeshes.at(i);if(m.userData.spd)m.rotation.z+=0.02*m.userData.spd;if(m.userData.spinY)m.rotation.z+=m.userData.spinY}
-    if(aPts.visible){for(let i=1;i<72;i+=3){const nv=aPtArr.at(i)+0.04;aPtArr.fill(nv>2.5?-1.1:nv,i,i+1)}aPtGeo.attributes.position.needsUpdate=true}
+    fOrb.rotation.y+=1.8*dt;cOrb.rotation.y-=1.8*dt;sOrb.rotation.y+=2.4*dt;vOrb.rotation.y+=3.0*dt;iOrb.rotation.y+=1.8*dt;tOrb.rotation.y-=1.8*dt;citOrb.rotation.y+=3.0*dt;portal.rotation.z+=2.4*dt;chest.rotation.y+=1.8*dt;
+    for(let i=0;i<pedOrbs.length;i++){pedOrbs.at(i).orb.rotation.y+=1.8*dt;pedOrbs.at(i).orb.position.y=2.1+Math.sin(floatT+i)*0.15}
+    for(let i=0;i<crystals.length;i++){const c=crystals.at(i);c.rotation.y+=2.4*dt;if(player.position.distanceTo(c.position)<perk.mag){state.essence+=8;advQuest("crys");updateHUD();saveGame();const sp=spawnPts.at(Math.floor(Math.random()*spawnPts.length));c.position.set(sp.at(0)+(Math.random()-.5)*6,sp.at(1)+0.8,sp.at(2)+(Math.random()-.5)*6)}}
+    if(chest.visible&&player.position.distanceTo(chest.position)<2.4){state.essence+=150;state.potionSec=(state.potionSec||0)+90;advQuest("chest");chest.visible=false;chestCd=45;playAudio("roll",10000);updateHUD();saveGame()}
+    for(let i=0;i<auraMeshes.length;i++){const m=auraMeshes.at(i);if(m.userData.spd)m.rotation.z+=1.2*m.userData.spd*dt;if(m.userData.spinY)m.rotation.z+=60*m.userData.spinY*dt}
+    if(aPts.visible){for(let i=1;i<72;i+=3){const nv=aPtArr.at(i)+2.4*dt;aPtArr.fill(nv>2.5?-1.1:nv,i,i+1)}aPtGeo.attributes.position.needsUpdate=true}
 
     const p=player.position;
     if(p.distanceTo(vVoid)<9)advQuest("void");
     if(p.distanceTo(vForge)<4){nearAction=()=>openModal("gear");pBtn.textContent="⚒ OPEN IGNIS FORGE";pBtn.classList.add("show")}
     else if(p.distanceTo(vShop)<4){nearAction=()=>openModal("shop");pBtn.textContent="🧪 OPEN LYRA CAULDRON";pBtn.classList.add("show")}
     else if(p.distanceTo(vStella)<3.6){nearAction=()=>openModal("quest");pBtn.textContent="❗ TALK TO STELLA";pBtn.classList.add("show")}
-    else if(p.distanceTo(vSky)<4&&shrineCd===0){nearAction=()=>{advQuest("sky");state.potionSec=(state.potionSec||0)+300;shrineCd=5400;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="✨ CLAIM SKY SHRINE (+5:00 LUCK)";pBtn.classList.add("show")}
+    else if(p.distanceTo(vSky)<4&&shrineCd===0){nearAction=()=>{advQuest("sky");state.potionSec=(state.potionSec||0)+300;shrineCd=90;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="✨ CLAIM SKY SHRINE (+5:00 LUCK)";pBtn.classList.add("show")}
     else if(p.distanceTo(vPort)<3.2){nearAction=()=>{advQuest("secret");player.position.set(0,19,-52);velY=0;playAudio("roll",10000)};pBtn.textContent="🌀 ENTER SECRET VOID PORTAL";pBtn.classList.add("show")}
-    else if(p.distanceTo(vVault)<4&&vaultCd===0){nearAction=()=>{state.heavenlyPotions+=2;state.essence+=1000;vaultCd=7200;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="👁️ CLAIM ARCHITECT VAULT (+2 HEAVENLY)";pBtn.classList.add("show")}
-    else if(p.distanceTo(vFrost)<4&&frostCd===0){nearAction=()=>{state.potionSec=(state.potionSec||0)+150;frostCd=4500;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="❄️ CLAIM FROST OBELISK (+2:30 LUCK)";pBtn.classList.add("show")}
-    else if(p.distanceTo(vObs)<4&&obsCd===0){nearAction=()=>{state.essence+=500;obsCd=4500;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="🌠 CLAIM OBSERVATORY (+500 ESS)";pBtn.classList.add("show")}
-    else if(p.distanceTo(vCit)<4&&citCd===0){nearAction=()=>{state.cosmicPotions=(state.cosmicPotions||0)+1;state.essence+=2500;citCd=10800;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="⚡ CLAIM CITADEL (+1 COSMIC POTION)";pBtn.classList.add("show")}
+    else if(p.distanceTo(vVault)<4&&vaultCd===0){nearAction=()=>{state.heavenlyPotions+=2;state.essence+=1000;vaultCd=120;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="👁️ CLAIM ARCHITECT VAULT (+2 HEAVENLY)";pBtn.classList.add("show")}
+    else if(p.distanceTo(vFrost)<4&&frostCd===0){nearAction=()=>{state.potionSec=(state.potionSec||0)+150;frostCd=75;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="❄️ CLAIM FROST OBELISK (+2:30 LUCK)";pBtn.classList.add("show")}
+    else if(p.distanceTo(vObs)<4&&obsCd===0){nearAction=()=>{state.essence+=500;obsCd=75;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="🌠 CLAIM OBSERVATORY (+500 ESS)";pBtn.classList.add("show")}
+    else if(p.distanceTo(vCit)<4&&citCd===0){nearAction=()=>{state.cosmicPotions=(state.cosmicPotions||0)+1;state.essence+=2500;citCd=180;playAudio("roll",10000);saveGame(true);updateHUD()};pBtn.textContent="⚡ CLAIM CITADEL (+1 COSMIC POTION)";pBtn.classList.add("show")}
     else{nearAction=null;pBtn.classList.remove("show")}
     renderer.render(scene,camera);
-  })();
+  })(performance.now());
 }).catch(err=>{document.getElementById("auraOdds").textContent="3D Error: "+err.message});
